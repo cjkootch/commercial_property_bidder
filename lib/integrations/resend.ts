@@ -7,6 +7,7 @@
 
 import crypto from "node:crypto";
 import { isPlaceholderEmail } from "../buyer-auth";
+import { outboundDisabledReason, outboundEnabled } from "../outbound-enabled";
 
 export function getResendKey(): string | null {
   return process.env.RESEND_API_KEY ?? null;
@@ -122,6 +123,10 @@ export async function sendEmail(args: {
    *  Defaults to "transactional" (magic links, receipts, alerts). */
   stream?: "transactional" | "campaign";
 }): Promise<SendResult> {
+  // SHELVED. Checked before credentials, before the placeholder rule, before
+  // any network call — the first thing in the only function that can send an
+  // email. See lib/outbound-enabled.ts for why the default is off.
+  if (!outboundEnabled()) return { ok: false, error: outboundDisabledReason("email") };
   const key = getResendKey();
   const from = getResendFrom(args.stream);
   if (!key) return { ok: false, error: "RESEND_API_KEY not set" };
