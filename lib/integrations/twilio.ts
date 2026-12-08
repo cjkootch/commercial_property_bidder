@@ -16,6 +16,7 @@ import { smsOptOut, smsSend } from "@/lib/db/schema";
 // No cycle: undeliverable.ts imports only db + schema.
 import { isUndeliverable, recordSmsFailure } from "@/lib/sms/undeliverable";
 import { shortenClaimLinksIn } from "@/lib/links/shorten";
+import { outboundDisabledReason, outboundEnabled } from "../outbound-enabled";
 
 export type SmsResult = { ok: true; sid: string } | { ok: false; error: string };
 
@@ -152,6 +153,10 @@ export async function sendSms(args: {
   buyerId?: string | null;
   refId?: string | null;
 }): Promise<SmsResult> {
+  // SHELVED. Same gate as email, same reason, same position: first, before
+  // credentials and before any per-number rule. Texting a business on behalf of
+  // a shelved program is the same mistake as emailing one.
+  if (!outboundEnabled()) return { ok: false, error: outboundDisabledReason("sms") };
   const c = creds();
   if (!c) {
     return {

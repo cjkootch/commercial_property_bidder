@@ -45,11 +45,21 @@ function cronToText(expr: string): string {
   return `${expr} (${days})`;
 }
 
-/** Every schedule vercel.json has for a cron path, humanized. */
+/** Every schedule vercel.json has for a cron path, humanized.
+ *
+ *  The program was shelved on 2026-12-08 and vercel.json now carries NO cron
+ *  schedules, so this normally returns the disabled marker. That is the point
+ *  of this chart reading itself off the config: it has to say the flow is off
+ *  rather than keep displaying the timings it used to run on. Every caller
+ *  joins the result into a timing line, so an empty array would render as a
+ *  blank gap and read as a broken chart instead of a stopped one. */
 function schedulesFor(path: string): string[] {
-  return (vercelConfig.crons as Array<{ path: string; schedule: string }>)
+  const crons =
+    (vercelConfig as { crons?: Array<{ path: string; schedule: string }> }).crons ?? [];
+  const found = crons
     .filter((c) => c.path.split("?")[0] === path)
     .map((c) => cronToText(c.schedule));
+  return found.length ? found : ["disabled (program shelved)"];
 }
 
 // --- building blocks ---------------------------------------------------------
